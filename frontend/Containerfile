@@ -1,0 +1,9 @@
+FROM docker.io/library/node:22-alpine
+
+WORKDIR /app
+
+EXPOSE 3000
+
+# Dependencies are installed at start-up so the bind-mounted source and the
+# node_modules volume stay in sync with package-lock.json.
+CMD ["sh", "-c", "npm ci && npx nuxi dev --host 0.0.0.0 --port 3000"]

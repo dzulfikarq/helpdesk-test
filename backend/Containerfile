@@ -1,0 +1,21 @@
+FROM docker.io/library/composer:2 AS composer
+
+FROM docker.io/library/php:8.3-cli-alpine
+
+# pdo_sqlite ships with the official image; unzip/git are needed by composer.
+RUN apk add --no-cache unzip git sqlite
+
+# Allow uploads up to 10 MB in the dev container (PHP default is 2 MB).
+RUN printf 'upload_max_filesize=10M\npost_max_size=12M\n' > /usr/local/etc/php/conf.d/uploads.ini
+
+COPY --from=composer /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+EXPOSE 8000
+
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
