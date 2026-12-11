@@ -102,4 +102,19 @@ class TicketTest extends TestCase
         $this->assertSame(TicketStatus::InProgress, $ticket->fresh()->status);
         $this->assertSame($agent->id, $ticket->fresh()->assigned_to);
     }
+
+    public function test_regular_user_cannot_manage_ticket_status_or_assignment(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $ticket = Ticket::factory()->for($owner, 'reporter')->create(['status' => TicketStatus::Open]);
+        Sanctum::actingAs($other);
+
+        $this->patchJson("/api/v1/tickets/{$ticket->id}/manage", ['status' => 'resolved'])->assertForbidden();
+        $this->assertSame(TicketStatus::Open, $ticket->fresh()->status);
+
+        Sanctum::actingAs($owner);
+        $this->patchJson("/api/v1/tickets/{$ticket->id}/manage", ['status' => 'resolved'])->assertForbidden();
+        $this->assertSame(TicketStatus::Open, $ticket->fresh()->status);
+    }
 }

@@ -10,7 +10,7 @@ class UpdateUserRoleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('updateRole', $this->route('user'));
     }
 
     /**

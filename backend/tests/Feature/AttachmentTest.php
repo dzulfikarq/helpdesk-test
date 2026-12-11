@@ -258,6 +258,18 @@ class AttachmentTest extends TestCase
         $this->getJson("/api/v1/attachments/{$attachment->id}/download")->assertForbidden();
     }
 
+    public function test_regular_user_cannot_escalate_through_admin_role_endpoint_to_download_attachment(): void
+    {
+        $ticket = Ticket::factory()->create();
+        $attachment = $this->attachment($ticket);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->patchJson("/api/v1/admin/users/{$user->id}/role", ['role' => 'admin'])->assertForbidden();
+        $this->assertSame('user', $user->fresh()->role->value);
+        $this->getJson("/api/v1/attachments/{$attachment->id}/download")->assertForbidden();
+    }
+
     public function test_search_cannot_bypass_visibility_to_expose_attachment_counts(): void
     {
         $ticket = Ticket::factory()->create();
