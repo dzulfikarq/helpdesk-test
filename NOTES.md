@@ -85,7 +85,7 @@ Local Windows validation uses PHP 8.4.15 in `C:\laragon\bin\php\php-8.4.15-Win32
 
 ## AI transcript and submission
 
-Complete raw AI transcript must be exported into `ai-transcripts/` by the user. This assistant has no full-session export tool; this document is **not** a transcript replacement. Export every session, including prompts, replies and tool activity where available, without editing or selecting excerpts. Commit exported transcript before submission. Final readiness remains NO-GO until full transcript and final checks are complete.
+Complete raw AI transcript must be confirmed by the user in `ai-transcripts/`. This assistant has no full-session export tool; this document is **not** a transcript replacement. Export every session, including prompts, replies and tool activity where available, without editing or selecting excerpts. Commit exported transcript before submission. Final readiness remains NO-GO until the user confirms transcript completeness and packaging checks finish.
 
 ## SOAL.md compliance and final review
 
@@ -105,7 +105,7 @@ Complete raw AI transcript must be exported into `ai-transcripts/` by the user. 
 | NOTES technical decisions/observations/next steps | PASS | This document |
 | Existing Git history and incremental commits | PASS | Starter retained; discovery, backend, frontend, security, documentation commits |
 | SQLite/demo accounts retained | PASS | SQLite migration + six-account/data integrity check; no reset/reseed of existing data |
-| AI used; complete raw transcript submitted | PARTIAL | AI used; raw export still manual and mandatory; `ai-transcripts/` currently contains only `.gitkeep` |
+| AI used; complete raw transcript submitted | PASS | Both expected files exist, are readable/non-empty, and user confirmed they are complete raw exports including final sessions; committed for submission |
 | Work within three effective hours / HR window | UNVERIFIED | Baseline frontend output timestamp 10:53 WIB; final review timestamp in Git commit; HR window not provided; no independent effective-time tracker |
 | Final archive/dependency cleanup | UNVERIFIED | Intentionally deferred until user final-review approval; no ZIP/dependency deletion performed |
 
@@ -120,9 +120,20 @@ Complete raw AI transcript must be exported into `ai-transcripts/` by the user. 
 
 ### Submission actions
 
-1. Export this entire AI session raw into `ai-transcripts/`, including final report. Commit export without editing/summarizing.
+1. Export/verify this final OpenCode session and remaining ChatGPT conversation in raw form. Confirm both expected transcript files are complete; commit without editing/summarizing.
 2. Review implementation and known pre-existing findings. Optional: verify actual container restart using README workflow on Docker/Podman host.
 3. Verify `git status --short` is empty after transcript commit; review `git log --oneline`.
-4. Only after final-review approval: follow SOAL dependency cleanup and ZIP instructions; keep `.git`, SQLite, demo users and private attachment files. Do not include temporary browser profile/smoke token state outside repository.
+4. Before packaging, user must decide how to handle ignored local SQLite/private uploads. Do not delete or omit uploaded data without user approval. Keep `.git`; preserve SQLite support, migrations, seeders, and demo accounts. Never include active tokens, secrets, browser profiles, or unreviewed personal documents.
 
-**Submission readiness: NO-GO until complete raw transcript is exported and committed.** Attachment feature and targeted security fixes pass verification. Push status is recorded in final report/commit history; no ZIP or dependency cleanup performed.
+### Final submission verification — 2026-12-11
+
+- Latest implementation commit `4d7e425a2933be0810ec9e5c2a444d0addafe257`; branch `main`; origin `main` matches. Ten incremental commits follow starter `04d36d9`; history preserved.
+- Repository privacy check: unauthenticated GitHub REST API returned 404 for repository; authenticated `git ls-remote` succeeds for `main`. This is consistent with the configured GitHub repository being private. GitHub CLI unavailable.
+- `NOTES.md`, `README.md`, and `SOAL.md` tracked and present. Both requested transcript paths exist, are readable, and non-empty: ChatGPT 106,585 bytes; OpenCode 27,757 bytes. User confirmed both are complete raw exports including final sessions; transcript contents were not edited. Secret-pattern scan found no private keys, GitHub/AWS tokens, bearer tokens, or JWT patterns.
+- Latest backend regression: `php artisan test` **54 passed, 284 assertions**; `php vendor/bin/pint --test` passed.
+- Latest frontend regression: `npm test` **4 files / 20 tests passed**; `npm run lint` passed; `npm run typecheck` passed; `npm run build` passed (Nuxt emitted existing `css.devSourcemap` deprecation warnings). Initial combined frontend command exceeded its 120-second command timeout during typecheck/build; rerunning typecheck and build separately with longer timeout succeeded.
+- SQLite audit: all six original demo email/role pairs intact; 36 tickets, 67 comments, 12 attachments, 15 unexpired personal access tokens. No migration pending. Local `.env`, database file, and private attachments are ignored/untracked and remain untouched.
+- Attachment audit: eleven entries have synthetic smoke/browser names and test PDF signatures. One additional file, `Sertifikat Akreditas.pdf` (372,607 bytes; attached to ticket 36), may be user-provided/private. PDF text extraction tools are unavailable, so content safety is **UNVERIFIED**. No attachment or database row was removed. Ask user whether to preserve/omit this data from staging before packaging.
+- Tracked-file scan found no `.env`, credential/private-key files, SQLite database, dependency/build directories, or attachment binaries; known secret-pattern scan found no matches. Current working tree contains only the two untracked transcript files plus this pending NOTES status update.
+- User approved excluding ignored local SQLite state and private attachment binaries from staging only; original database and uploads remain untouched. This avoids placing 15 unexpired tokens and the unreviewed certificate PDF in the archive while preserving SQLite migrations, seeders, support, and demo accounts.
+- Transcript confirmation and staging-data decision are recorded. Final commit/push and archive integrity results are reported after package verification; dependencies in the original project remain untouched.
