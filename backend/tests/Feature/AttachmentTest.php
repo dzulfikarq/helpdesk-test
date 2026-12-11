@@ -109,7 +109,7 @@ class AttachmentTest extends TestCase
 
     public static function invalidFiles(): array
     {
-        return [['missing'], ['unsupported'], ['spoofed'], ['wrong-extension'], ['oversized']];
+        return [['missing'], ['unsupported'], ['spoofed'], ['wrong-extension'], ['oversized'], ['control-name'], ['long-name'], ['not-a-file']];
     }
 
     #[DataProvider('invalidFiles')]
@@ -125,6 +125,9 @@ class AttachmentTest extends TestCase
             'spoofed' => new UploadedFile($payload->getRealPath(), 'fake.png', 'image/png', null, true),
             'wrong-extension' => UploadedFile::fake()->createWithContent('image.txt', file_get_contents($image->getRealPath())),
             'oversized' => UploadedFile::fake()->image('large.png')->size(5121),
+            'control-name' => UploadedFile::fake()->image("bad\nname.png"),
+            'long-name' => UploadedFile::fake()->image(str_repeat('x', 256).'.png'),
+            'not-a-file' => 'screenshot.png',
         };
 
         $this->postJson("/api/v1/tickets/{$ticket->id}/attachments", $file ? ['file' => $file] : [])
@@ -233,6 +236,14 @@ class AttachmentTest extends TestCase
 
         $this->withToken($token)->getJson("/api/v1/attachments/{$attachment->id}/download")
             ->assertOk()->assertDownload('document.pdf');
+    }
+
+    public function test_attachment_disk_is_private_and_has_no_serving_route(): void
+    {
+        $this->assertSame('private', config('filesystems.disks.attachments.visibility'));
+        $this->assertFalse(config('filesystems.disks.attachments.serve'));
+        $this->assertNull(config('filesystems.disks.attachments.url'));
+        $this->assertStringNotContainsString(public_path(), config('filesystems.disks.attachments.root'));
     }
 
     private function attachment(Ticket $ticket): Attachment
