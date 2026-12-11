@@ -2,7 +2,7 @@
 
 ## Source of truth and scope
 
-`SOAL.md` governs this change. Session date: 2026-12-11; maximum effective work budget is three hours. Effective time was not independently tracked; test output and Git commits provide observed timestamps, not an invented work log. Preserve Laravel 13, Nuxt 4, TypeScript, Sanctum, SQLite, demo data, existing tests, and Git history. No dependency changes, redesign, push, ZIP, or dependency cleanup.
+`SOAL.md` governs this change. Session date: 2026-12-11; maximum effective work budget is three hours. Effective time was not independently tracked; test output and Git commits provide observed timestamps, not an invented work log. Preserve Laravel 13, Nuxt 4, TypeScript, Sanctum, SQLite, demo data, existing tests, and Git history. No dependency changes, redesign, ZIP, or dependency cleanup.
 
 ## Discovery and baseline
 
@@ -11,7 +11,7 @@
 - `TicketPolicy::view` permits owner and staff. Existing ticket detail did not invoke this policy; adding confidential attachments requires fixing this entry point too.
 - Ticket list currently returns an unpaginated collection ordered by creation time/id, despite README documenting pagination and sort parameters. Preserve actual behavior rather than expand this task.
 - Existing resources perform lazy reporter/assignee loading and comment-count queries. Eager loading/counts will be applied to the touched list/detail queries.
-- Existing comment controller lacks policy/validation and detail renders comment HTML. These are pre-existing observations, not attachment scope.
+- Initial discovery found comment controller lacked policy/validation and detail rendered comment HTML. Independent review later confirmed exploitable authorization and stored-XSS issues; targeted fixes are recorded below.
 - Frontend uses `useApi()` (`$fetch`, JSON Accept, Bearer header, 401 handling), Nuxt auto-imports, Indonesian labels, existing card/form/table styles, Vitest with Nuxt test-utils.
 - Existing local disk is private but enables signed serving. Attachments will use a separate private disk with no serving route, independent of `FILESYSTEM_DISK`.
 - Compose bind-mounts `./backend:/app`, including SQLite and `storage`; attachment files therefore survive container recreation with the same checkout. Container already configures PHP upload/post limits to 10M/12M.
@@ -43,14 +43,16 @@ Local Windows validation uses PHP 8.4.15 in `C:\laragon\bin\php\php-8.4.15-Win32
 ## Verification results
 
 - Backend implementation check: `php artisan test` **40 passed, 221 assertions**, 2205 ms (17 existing + 23 attachment cases). `php vendor/bin/pint --dirty` and `php vendor/bin/pint --test` passed.
-- Initial new-test run found two failures and one error: fake file MIME override tested fake detector behavior rather than client MIME; temporary image lifetime was too short; Unicode download assertion inspected ASCII fallback rather than RFC 5987 original filename. New tests corrected to use real UploadedFile with spoofed client MIME, retained temp-file reference, and encoded filename header assertion. No existing tests changed.
+- Initial new-test run found two failures and one error: fake file MIME override tested fake detector behavior rather than client MIME; temporary image lifetime was too short; Unicode download assertion inspected ASCII fallback rather than RFC 5987 original filename. New tests corrected to use real UploadedFile with spoofed client MIME, retained temp-file reference, and encoded filename header assertion. No existing assertions were weakened; subsequent independent security review added regression cases to existing suites.
 - Baseline frontend lint: zero errors, one pre-existing `vue/no-v-html` warning; typecheck passed.
 - Frontend implementation check: `npm test` **4 files passed, 19 tests passed**, 4.78 s (10 existing + 9 new). `npm run typecheck` passed. Lint has no errors and the same pre-existing `vue/no-v-html` warning.
 - Page integration test exposed a real Nuxt 4 shallow-ref issue: pushing into nested `useAsyncData` response did not update rendered attachments. Detail upload handler now replaces the response object immutably; integration test verifies immediate rendering without another API request.
 - New frontend test iterations corrected FormData identity assertion (platform may clone File) and incomplete route mock needed by NuxtLink. Existing tests untouched.
-- Final regression after security review `php artisan test`: **46 passed, 252 assertions**, 2104 ms (17 existing + 29 attachment cases); zero failures. `php vendor/bin/pint --dirty` and full `php vendor/bin/pint --test` passed. Earlier filename/private-disk check: 44 passed, 246 assertions.
-- Final frontend `npm test`: **4 files passed, 19 tests passed**, 4.99 s (10 existing + 9 new); zero failures. `npm run lint`: zero errors, one pre-existing `vue/no-v-html` warning at detail page line 198. `npm run typecheck`: passed.
-- `npm run build`: production build passed in 12.5 s, Nuxt 4.7.1/Nitro 2.14.0/Vite 8.4.1/Vue 3.5.47. Toolchain printed `css.devSourcemap` deprecation warnings.
+- Pre-fix independent-review regression run: **7 backend failures** demonstrated missing admin/staff/comment authorization and unvalidated empty comments (including a 500); frontend XSS test demonstrated `v-html` interpreted stored HTML. These failures preceded fixes; tests were retained.
+- Independent-review targeted backend suites passed after policy fixes. Final `php artisan test`: **54 passed, 284 assertions**, 3480 ms; includes role escalation, admin list/role, ticket management, comment authorization/validation/XSS, and prior authorized attachment upload/list/download cases. Pint dirty and full `pint --test` passed.
+- Final `npm test`: **4 files passed, 20 tests passed**, 5.99 s. Regression verifies comment markup remains escaped plain text and newline preserved via `.pre-wrap`. `npm run lint` and `npm run typecheck` passed.
+- Final `npm run build`: production build passed in 11.9 s, Nuxt 4.7.1/Nitro 2.14.0/Vite 8.4.1/Vue 3.5.47. Toolchain printed existing `css.devSourcemap` deprecation warnings.
+- First lint run after XSS fix caught two template formatting errors; corrected formatting and reran full frontend suite, lint, typecheck, build successfully.
 - SQLite `php artisan migrate --force --seed` ran all seven migrations successfully. There was no existing SQLite file; first-run seed created demo data. No existing database was replaced. `php artisan migrate:status` reported all seven migrations `Ran`.
 - Native HTTP smoke used PHP server on `127.0.0.1:18000` and production frontend on `127.0.0.1:13000`. Command: `node "%LOCALAPPDATA%\Temp\opencode\helpdesk-http-smoke.mjs"`. Result: **48 checks passed**, including demo logins, owner/agent/admin upload and binary download, other-user 403 and anonymous 401 on all attachment entry points/detail, list/detail/count consistency, MIME spoof rejection, missing file rejection, actual 5,242,880-byte upload accepted and 5,242,881-byte upload rejected, production SPA HTTP 200.
 - First HTTP smoke reached all attachment assertions but failed its extra logout cleanup assertion: existing `/auth/logout` returned 404. Removed that out-of-scope assertion from temporary smoke script and reran successfully. Existing route/controller mismatch remains a limitation; no unrelated auth changes made.
@@ -60,11 +62,20 @@ Local Windows validation uses PHP 8.4.15 in `C:\laragon\bin\php\php-8.4.15-Win32
 - Native server was stopped and restarted. `node "%LOCALAPPDATA%\Temp\opencode\helpdesk-persistence-check.mjs"` returned `PERSISTENCE PASS`: attachment #7 bytes unchanged; ticket #12 still has 11 attachments. This verifies native restart, not container restart.
 - `node "%LOCALAPPDATA%\Temp\opencode\helpdesk-security-check.mjs"` returned `HTTP SECURITY PASS`: malicious profile role/id fields ignored, demo user's name unchanged, SQL search payload treated literally without cross-ticket data.
 - `php "%LOCALAPPDATA%\Temp\opencode\helpdesk-data-check.php"` returned `DEMO DATA PASS`: **6 users, 36 tickets, 67 comments, 11 attachments**; all six documented demo accounts present; every stored binary exists and byte size matches metadata.
-- `git diff --check` passed. Diff against starter for all six existing test files and both dependency lockfiles was empty: no existing test or dependency lock modification.
+- `git diff --check` passed. Existing tests gained additive regression coverage; no assertion was removed or weakened. `backend/composer.lock` and `frontend/package-lock.json` remain unchanged.
+
+## Independent GitHub review fixes (checkpoint `3ece65e`)
+
+- **Role escalation:** `UpdateUserRoleRequest::authorize()` now calls existing `UserPolicy::updateRole` for bound target user; policy allows admins changing another user's role only. Regression tests prove regular users cannot change own/other role, agents are denied, admin can still manage another user, and admin cannot change self. Attachment-specific regression verifies denied role escalation also leaves direct attachment download forbidden.
+- **Admin user list:** `IndexUserRequest::authorize()` now calls `UserPolicy::viewAny`; regular user and agent denied, existing admin-list test remains passing.
+- **Ticket management:** `ManageTicketRequest::authorize()` now calls existing `TicketPolicy::manage`; owner and other regular user denied without status change, existing agent management test remains passing.
+- **Comments:** Added `StoreCommentRequest` reusing `TicketPolicy::comment`, with `body` required string, max 2000 chars (matching UI). Controller persists only validated field. Other users denied; owner/staff posting still passes; missing, non-string, and oversized bodies return 422 instead of database error.
+- **Stored XSS:** Detail page uses Vue escaped interpolation instead of `v-html`. Existing `.pre-wrap` preserves multiline comment content. Frontend regression sends `<img>` and `<script>` payloads and verifies literal text with no elements created.
+- Scope kept targeted: existing policies reused; no dependencies, schema, auth architecture, ticketing features, or attachment implementation changed. Existing authorized upload/list/download tests remain included in green full suite.
+- Commit staging: policy authorization, comment authorization/validation, escaped rendering, then updated notes/results. Commits preserve checkpoint history and are pushed after full verification.
 
 ## Future improvements and known limits
 
-- Address pre-existing comment authorization/HTML rendering separately.
 - Implement documented pagination/sort behavior separately with compatible frontend changes and tests.
 - Add malware scanning, upload rate/storage quotas, and orphan cleanup if production requirements call for them. Ticket/user deletion is not exposed by this feature; FK cascades alone do not delete files.
 - Container restart persistence is supported by existing bind mount; real container restart smoke test depends on available Docker/Podman runtime.
@@ -89,8 +100,8 @@ Complete raw AI transcript must be exported into `ai-transcripts/` by the user. 
 | Existing error response convention | PASS | FormRequest 422 field errors, policy 403, auth 401, missing file 404, generic persistence 503 |
 | Detail filename/size/uploader/time, upload/download and clear error | PASS | Component tests and real Chrome flow |
 | List attachment count | PASS | Page tests and real Chrome count 10 → 11 |
-| Backend tests added; existing tests still pass | PASS | 46 backend tests, 252 assertions; existing files unchanged |
-| Frontend automated tests (recommended) | PASS | 19 tests; 9 new; existing files unchanged |
+| Backend tests added; existing tests still pass | PASS | 54 backend tests, 284 assertions; existing assertions preserved |
+| Frontend automated tests (recommended) | PASS | 20 tests; 10 new; prior tests preserved |
 | NOTES technical decisions/observations/next steps | PASS | This document |
 | Existing Git history and incremental commits | PASS | Starter retained; discovery, backend, frontend, security, documentation commits |
 | SQLite/demo accounts retained | PASS | SQLite migration + six-account/data integrity check; no reset/reseed of existing data |
@@ -105,7 +116,7 @@ Complete raw AI transcript must be exported into `ai-transcripts/` by the user. 
 - File storage names are generated independently of original names, no path fields returned, disk has no serving URL. Binary download is authenticated, `nosniff`, private/no-store.
 - File-write/DB failures leave no attachment metadata/file under tested failure modes. Process crash and failed compensating deletion still need orphan reconciliation in production.
 - No new tracked secrets, credentials, public file link, auth query parameter, or dependency. Temporary smoke state outside repository contains synthetic demo token; never include that state/browser profile in submission.
-- Fixed direct profile role-escalation and search-visibility bypass paths because they undermine new attachment access/counts. Pre-existing comment HTML/XSS warning, missing comment authorization, permissive CORS, missing logout implementation remain separate work. This change does not claim to secure the entire starter app; comment/XSS flaws can still compromise user sessions and should be addressed before production use.
+- Fixed direct profile role-escalation and search-visibility bypass paths because they undermine new attachment access/counts. Comment authorization and stored-XSS findings fixed in independent review. Existing permissive CORS and missing logout implementation remain outside requested scope. This targeted review does not claim to secure the entire starter app.
 
 ### Submission actions
 
@@ -114,4 +125,4 @@ Complete raw AI transcript must be exported into `ai-transcripts/` by the user. 
 3. Verify `git status --short` is empty after transcript commit; review `git log --oneline`.
 4. Only after final-review approval: follow SOAL dependency cleanup and ZIP instructions; keep `.git`, SQLite, demo users and private attachment files. Do not include temporary browser profile/smoke token state outside repository.
 
-**Submission readiness: NO-GO until complete raw transcript is exported and committed.** Feature implementation and required automated tests are complete. No push performed.
+**Submission readiness: NO-GO until complete raw transcript is exported and committed.** Attachment feature and targeted security fixes pass verification. Push status is recorded in final report/commit history; no ZIP or dependency cleanup performed.
