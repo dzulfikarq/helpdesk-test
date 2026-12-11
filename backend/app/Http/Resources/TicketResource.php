@@ -24,8 +24,10 @@ class TicketResource extends JsonResource
             'priority' => $this->priority,
             'reporter' => new UserSummaryResource($this->reporter),
             'assignee' => $this->assignee ? new UserSummaryResource($this->assignee) : null,
-            'comments_count' => $this->comments()->count(),
+            'comments_count' => $this->comments_count ?? $this->comments()->count(),
             'comments' => CommentResource::collection($this->whenLoaded('comments')),
+            'attachments_count' => $this->whenCounted('attachments'),
+            'attachments' => AttachmentResource::collection($this->whenLoaded('attachments')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

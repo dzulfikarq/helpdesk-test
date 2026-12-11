@@ -58,6 +58,12 @@ class Ticket extends Model
         return $this->hasMany(Comment::class);
     }
 
+    /** @return HasMany<Attachment, $this> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class);
+    }
+
     /**
      * Restrict the query to tickets the given user is allowed to see.
      * Staff see every ticket; regular users only see their own.

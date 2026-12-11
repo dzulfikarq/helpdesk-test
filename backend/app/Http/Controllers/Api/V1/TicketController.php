@@ -10,6 +10,7 @@ use App\Models\Ticket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 
 class TicketController extends Controller
@@ -19,7 +20,8 @@ class TicketController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Ticket::query()->visibleTo($request->user());
+        $query = Ticket::query()->visibleTo($request->user())
+            ->with(['reporter', 'assignee'])->withCount(['comments', 'attachments']);
 
         if ($request->filled('q')) {
             $query->whereRaw("title LIKE '%".$request->query('q')."%'");
@@ -59,7 +61,10 @@ class TicketController extends Controller
 
     public function show(Ticket $ticket): TicketResource
     {
-        return new TicketResource($ticket->load('comments'));
+        Gate::authorize('view', $ticket);
+
+        return new TicketResource($ticket->load(['reporter', 'assignee', 'comments.author', 'attachments.uploader'])
+            ->loadCount(['comments', 'attachments']));
     }
 
     /**
