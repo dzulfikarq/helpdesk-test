@@ -195,8 +195,9 @@ async function saveManage() {
             </div>
             <p
               class="pre-wrap"
-              v-html="comment.body"
-            />
+            >
+              {{ comment.body }}
+            </p>
           </li>
         </ul>
         <form

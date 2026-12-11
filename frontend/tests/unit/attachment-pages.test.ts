@@ -57,4 +57,20 @@ describe('attachment page integration', () => {
     expect(wrapper.text()).toContain('Komentar (0)')
     expect(api).toHaveBeenCalledTimes(1)
   })
+
+  it('renders comment HTML as escaped multiline plain text', async () => {
+    const malicious = ticket(7, 0)
+    const body = '<img src=x onerror="window.__commentXss=1">\n<script>alert(1)</script>'
+    malicious.comments = [{ id: 1, body, author: { id: 1, name: 'Reporter', role: 'user' }, created_at: '2026-12-11T03:00:00Z' }]
+    api.mockResolvedValue({ data: malicious })
+    const wrapper = await mountSuspended(TicketDetail)
+    await flushPromises()
+
+    const comment = wrapper.find('.comment p')
+    expect(comment.exists()).toBe(true)
+    expect(comment.text()).toBe(body)
+    expect(comment.classes()).toContain('pre-wrap')
+    expect(wrapper.find('.comment img').exists()).toBe(false)
+    expect(wrapper.find('.comment script').exists()).toBe(false)
+  })
 })
