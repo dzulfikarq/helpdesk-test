@@ -30,4 +30,36 @@ class CommentTest extends TestCase
 
         $this->postJson("/api/v1/tickets/{$ticket->id}/comments", ['body' => 'Looking into it.'])->assertOk();
     }
+
+    public function test_other_user_cannot_comment_on_ticket(): void
+    {
+        $ticket = Ticket::factory()->create();
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson("/api/v1/tickets/{$ticket->id}/comments", ['body' => 'Unauthorized comment'])->assertForbidden();
+        $this->assertDatabaseCount('comments', 0);
+    }
+
+    public function test_comment_body_is_required_string_and_limited_to_2000_characters(): void
+    {
+        $ticket = Ticket::factory()->create();
+        Sanctum::actingAs($ticket->reporter);
+        $url = "/api/v1/tickets/{$ticket->id}/comments";
+
+        $this->postJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('body');
+        $this->postJson($url, ['body' => ['not', 'a', 'string']])->assertUnprocessable()->assertJsonValidationErrors('body');
+        $this->postJson($url, ['body' => str_repeat('x', 2001)])->assertUnprocessable()->assertJsonValidationErrors('body');
+        $this->assertDatabaseCount('comments', 0);
+    }
+
+    public function test_comment_keeps_literal_html_and_multiline_text(): void
+    {
+        $ticket = Ticket::factory()->create();
+        Sanctum::actingAs($ticket->reporter);
+        $body = "<script>alert('xss')</script>\nSecond line";
+
+        $this->postJson("/api/v1/tickets/{$ticket->id}/comments", ['body' => $body])
+            ->assertOk()->assertJsonPath('comment.body', $body);
+        $this->assertDatabaseHas('comments', ['ticket_id' => $ticket->id, 'body' => $body]);
+    }
 }
