@@ -120,20 +120,20 @@ Complete raw AI transcript must be confirmed by the user in `ai-transcripts/`. T
 
 ### Submission actions
 
-1. Export/verify this final OpenCode session and remaining ChatGPT conversation in raw form. Confirm both expected transcript files are complete; commit without editing/summarizing.
+1. User confirmed both raw transcript files are complete, including final sessions; committed without editing/summarizing.
 2. Review implementation and known pre-existing findings. Optional: verify actual container restart using README workflow on Docker/Podman host.
-3. Verify `git status --short` is empty after transcript commit; review `git log --oneline`.
-4. Before packaging, user must decide how to handle ignored local SQLite/private uploads. Do not delete or omit uploaded data without user approval. Keep `.git`; preserve SQLite support, migrations, seeders, and demo accounts. Never include active tokens, secrets, browser profiles, or unreviewed personal documents.
+3. Transcript commit and implementation history verified; working tree clean.
+4. User approved excluding ignored local SQLite state and private uploads from staging only. Original data stays untouched. Preserve `.git`, SQLite support, migrations, seeders, and demo accounts; exclude active tokens, local secrets, browser profiles, and unreviewed personal documents.
 
 ### Final submission verification — 2026-12-11
 
-- Latest implementation commit `4d7e425a2933be0810ec9e5c2a444d0addafe257`; branch `main`; origin `main` matches. Ten incremental commits follow starter `04d36d9`; history preserved.
+- Latest implementation checkpoint `4d7e425a2933be0810ec9e5c2a444d0addafe257`; final transcript-preservation commit `7972427345ac938eec5fe04d8e4e082d2c465555`; branch `main`; origin `main` matches. Twelve incremental commits follow starter `04d36d9`; history preserved.
 - Repository privacy check: unauthenticated GitHub REST API returned 404 for repository; authenticated `git ls-remote` succeeds for `main`. This is consistent with the configured GitHub repository being private. GitHub CLI unavailable.
 - `NOTES.md`, `README.md`, and `SOAL.md` tracked and present. Both requested transcript paths exist, are readable, and non-empty: ChatGPT 106,585 bytes; OpenCode 27,757 bytes. User confirmed both are complete raw exports including final sessions; transcript contents were not edited. Secret-pattern scan found no private keys, GitHub/AWS tokens, bearer tokens, or JWT patterns.
 - Latest backend regression: `php artisan test` **54 passed, 284 assertions**; `php vendor/bin/pint --test` passed.
 - Latest frontend regression: `npm test` **4 files / 20 tests passed**; `npm run lint` passed; `npm run typecheck` passed; `npm run build` passed (Nuxt emitted existing `css.devSourcemap` deprecation warnings). Initial combined frontend command exceeded its 120-second command timeout during typecheck/build; rerunning typecheck and build separately with longer timeout succeeded.
 - SQLite audit: all six original demo email/role pairs intact; 36 tickets, 67 comments, 12 attachments, 15 unexpired personal access tokens. No migration pending. Local `.env`, database file, and private attachments are ignored/untracked and remain untouched.
-- Attachment audit: eleven entries have synthetic smoke/browser names and test PDF signatures. One additional file, `Sertifikat Akreditas.pdf` (372,607 bytes; attached to ticket 36), may be user-provided/private. PDF text extraction tools are unavailable, so content safety is **UNVERIFIED**. No attachment or database row was removed. Ask user whether to preserve/omit this data from staging before packaging.
-- Tracked-file scan found no `.env`, credential/private-key files, SQLite database, dependency/build directories, or attachment binaries; known secret-pattern scan found no matches. Current working tree contains only the two untracked transcript files plus this pending NOTES status update.
+- Attachment audit: eleven entries have synthetic smoke/browser names and test PDF signatures. One additional file, `Sertifikat Akreditas.pdf` (372,607 bytes; attached to ticket 36), may be user-provided/private. PDF text extraction tools are unavailable, so content safety is **UNVERIFIED**. User approved excluding private uploads from staging; originals remain untouched.
+- Tracked-file scan found no `.env`, credential/private-key files, SQLite database, dependency/build directories, or attachment binaries; known secret-pattern scan found no matches. Transcript files are committed and working tree is clean.
 - User approved excluding ignored local SQLite state and private attachment binaries from staging only; original database and uploads remain untouched. This avoids placing 15 unexpired tokens and the unreviewed certificate PDF in the archive while preserving SQLite migrations, seeders, support, and demo accounts.
-- Transcript confirmation and staging-data decision are recorded. Final commit/push and archive integrity results are reported after package verification; dependencies in the original project remain untouched.
+- Transcript confirmation and staging-data decision are recorded; final commits are pushed. Staging copy and ZIP remain pending archive verification; dependencies in the original project remain untouched.
