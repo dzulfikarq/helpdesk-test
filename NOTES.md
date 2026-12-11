@@ -43,7 +43,10 @@ Local Windows validation uses PHP 8.4.15 in `C:\laragon\bin\php\php-8.4.15-Win32
 - Backend implementation check: `php artisan test` **40 passed, 221 assertions**, 2205 ms (17 existing + 23 attachment cases). `php vendor/bin/pint --dirty` and `php vendor/bin/pint --test` passed.
 - Initial new-test run found two failures and one error: fake file MIME override tested fake detector behavior rather than client MIME; temporary image lifetime was too short; Unicode download assertion inspected ASCII fallback rather than RFC 5987 original filename. New tests corrected to use real UploadedFile with spoofed client MIME, retained temp-file reference, and encoded filename header assertion. No existing tests changed.
 - Baseline frontend lint: zero errors, one pre-existing `vue/no-v-html` warning; typecheck passed.
-- Frontend implementation and final verification pending. No runtime/browser success claimed yet.
+- Frontend implementation check: `npm test` **4 files passed, 19 tests passed**, 4.78 s (10 existing + 9 new). `npm run typecheck` passed. Lint has no errors and the same pre-existing `vue/no-v-html` warning.
+- Page integration test exposed a real Nuxt 4 shallow-ref issue: pushing into nested `useAsyncData` response did not update rendered attachments. Detail upload handler now replaces the response object immutably; integration test verifies immediate rendering without another API request.
+- New frontend test iterations corrected FormData identity assertion (platform may clone File) and incomplete route mock needed by NuxtLink. Existing tests untouched.
+- Final regression/runtime verification pending. No browser success claimed yet.
 
 ## Future improvements and known limits
 

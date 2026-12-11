@@ -114,13 +114,14 @@ function applySearch() {
             <th>Pelapor</th>
             <th>Ditangani</th>
             <th>Komentar</th>
+            <th>Lampiran</th>
             <th>Dibuat</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="data.data.length === 0">
             <td
-              colspan="8"
+              colspan="9"
               class="muted"
             >
               Tidak ada tiket.
@@ -141,6 +142,7 @@ function applySearch() {
             <td>{{ ticket.reporter?.name ?? '-' }}</td>
             <td>{{ ticket.assignee?.name ?? '-' }}</td>
             <td>{{ ticket.comments_count ?? 0 }}</td>
+            <td>{{ ticket.attachments_count ?? 0 }}</td>
             <td>{{ formatDateTime(ticket.created_at) }}</td>
           </tr>
         </tbody>

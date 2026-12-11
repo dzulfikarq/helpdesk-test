@@ -23,6 +23,15 @@ export interface Comment {
   created_at: string
 }
 
+export interface Attachment {
+  id: number
+  original_name: string
+  mime_type: string
+  size: number
+  uploader: UserSummary | null
+  created_at: string
+}
+
 export interface Ticket {
   id: number
   title: string
@@ -33,6 +42,8 @@ export interface Ticket {
   assignee: UserSummary | null
   comments_count?: number
   comments?: Comment[]
+  attachments_count?: number
+  attachments?: Attachment[]
   created_at: string
   updated_at: string
 }

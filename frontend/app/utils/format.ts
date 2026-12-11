@@ -35,6 +35,12 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(date)
 }
 
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
+}
+
 /**
  * Extract a human-readable message from an API error. Prefers the first
  * field-level validation error, then the top-level message.

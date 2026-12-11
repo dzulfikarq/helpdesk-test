@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Comment, Resource, Ticket, TicketStatus, UserSummary } from '~/types/api'
+import type { Attachment, Comment, Resource, Ticket, TicketStatus, UserSummary } from '~/types/api'
 
 const route = useRoute()
 const api = useApi()
@@ -13,6 +13,12 @@ const { data, error, refresh } = await useAsyncData(
 )
 
 const ticket = computed(() => data.value?.data ?? null)
+
+function addAttachment(attachment: Attachment) {
+  if (!ticket.value) return
+  const attachments = [...(ticket.value.attachments ?? []), attachment]
+  data.value = { data: { ...ticket.value, attachments, attachments_count: attachments.length } }
+}
 
 // --- Comments -------------------------------------------------------------
 const commentBody = ref('')
@@ -168,6 +174,12 @@ async function saveManage() {
           </form>
         </aside>
       </div>
+
+      <TicketAttachments
+        :ticket-id="ticket.id"
+        :attachments="ticket.attachments ?? []"
+        @uploaded="addAttachment"
+      />
 
       <section class="card">
         <h2>Komentar ({{ ticket.comments?.length ?? 0 }})</h2>
