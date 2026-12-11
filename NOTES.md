@@ -127,7 +127,7 @@ Complete raw AI transcript must be confirmed by the user in `ai-transcripts/`. T
 
 ### Final submission verification — 2026-12-11
 
-- Latest implementation checkpoint `4d7e425a2933be0810ec9e5c2a444d0addafe257`; final transcript-preservation commit `7972427345ac938eec5fe04d8e4e082d2c465555`; branch `main`; origin `main` matches. Twelve incremental commits follow starter `04d36d9`; history preserved.
+- Latest implementation checkpoint `4d7e425a2933be0810ec9e5c2a444d0addafe257`; final transcript-preservation commit `7972427345ac938eec5fe04d8e4e082d2c465555`; branch `main`; origin `main` matches. Full incremental history from starter `04d36d9` is preserved.
 - Repository privacy check: unauthenticated GitHub REST API returned 404 for repository; authenticated `git ls-remote` succeeds for `main`. This is consistent with the configured GitHub repository being private. GitHub CLI unavailable.
 - `NOTES.md`, `README.md`, and `SOAL.md` tracked and present. Both requested transcript paths exist, are readable, and non-empty: ChatGPT 106,585 bytes; OpenCode 27,757 bytes. User confirmed both are complete raw exports including final sessions; transcript contents were not edited. Secret-pattern scan found no private keys, GitHub/AWS tokens, bearer tokens, or JWT patterns.
 - Latest backend regression: `php artisan test` **54 passed, 284 assertions**; `php vendor/bin/pint --test` passed.
@@ -136,4 +136,4 @@ Complete raw AI transcript must be confirmed by the user in `ai-transcripts/`. T
 - Attachment audit: eleven entries have synthetic smoke/browser names and test PDF signatures. One additional file, `Sertifikat Akreditas.pdf` (372,607 bytes; attached to ticket 36), may be user-provided/private. PDF text extraction tools are unavailable, so content safety is **UNVERIFIED**. User approved excluding private uploads from staging; originals remain untouched.
 - Tracked-file scan found no `.env`, credential/private-key files, SQLite database, dependency/build directories, or attachment binaries; known secret-pattern scan found no matches. Transcript files are committed and working tree is clean.
 - User approved excluding ignored local SQLite state and private attachment binaries from staging only; original database and uploads remain untouched. This avoids placing 15 unexpired tokens and the unreviewed certificate PDF in the archive while preserving SQLite migrations, seeders, support, and demo accounts.
-- Transcript confirmation and staging-data decision are recorded; final commits are pushed. Staging copy and ZIP remain pending archive verification; dependencies in the original project remain untouched.
+- Transcript confirmation and staging-data decision are recorded; final commits are pushed. Archive verification results will be reported in the final submission report; dependencies in the original project remain untouched.
