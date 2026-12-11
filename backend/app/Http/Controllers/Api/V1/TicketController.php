@@ -24,7 +24,7 @@ class TicketController extends Controller
             ->with(['reporter', 'assignee'])->withCount(['comments', 'attachments']);
 
         if ($request->filled('q')) {
-            $query->whereRaw("title LIKE '%".$request->query('q')."%'");
+            $query->where('title', 'like', '%'.$request->query('q').'%');
         }
 
         if ($request->filled('status')) {

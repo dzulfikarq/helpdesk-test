@@ -52,11 +52,11 @@ class AuthController extends Controller
      */
     public function updateProfile(Request $request): UserResource
     {
-        $request->validate([
+        $data = $request->validate([
             'name' => 'sometimes|string|max:100',
         ]);
 
-        $request->user()->update($request->all());
+        $request->user()->update($data);
 
         return new UserResource($request->user()->fresh());
     }

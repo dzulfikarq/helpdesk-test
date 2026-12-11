@@ -246,6 +246,28 @@ class AttachmentTest extends TestCase
         $this->assertStringNotContainsString(public_path(), config('filesystems.disks.attachments.root'));
     }
 
+    public function test_profile_cannot_escalate_role_to_download_another_users_attachment(): void
+    {
+        $ticket = Ticket::factory()->create();
+        $attachment = $this->attachment($ticket);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->patchJson('/api/v1/auth/me', ['name' => 'Updated', 'role' => 'admin', 'id' => $ticket->user_id])
+            ->assertOk()->assertJsonPath('data.role', 'user')->assertJsonPath('data.id', $user->id);
+        $this->getJson("/api/v1/attachments/{$attachment->id}/download")->assertForbidden();
+    }
+
+    public function test_search_cannot_bypass_visibility_to_expose_attachment_counts(): void
+    {
+        $ticket = Ticket::factory()->create();
+        $this->attachment($ticket);
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/v1/tickets?'.http_build_query(['q' => "' OR 1=1 -- "]))
+            ->assertOk()->assertExactJson(['data' => []]);
+    }
+
     private function attachment(Ticket $ticket): Attachment
     {
         $path = $ticket->id.'/'.uniqid().'.pdf';
